@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://api.kraken.com https://api.dexscreener.com; base-uri 'none'; form-action 'none'">
   <title>Crypto Paper Trading</title>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.mjs"></script>
@@ -27,16 +27,22 @@
       <p id="setup-status" role="status"></p>
     </section>
     <section>
-      <h2>Price history</h2>
+      <h2>Market price</h2>
       <label for="asset">Trading pair</label>
       <select id="asset">
         <option value="ETH">ETH/USD</option>
         <option value="SOL">SOL/USD</option>
         <option value="BTCB">BTCB/USD</option>
       </select>
+      <div>
+        <button id="live" type="button">Get live USD quote</button>
+        <button id="manual" type="button" aria-expanded="false" aria-controls="manual-prices">Use manual or demo prices</button>
+      </div>
+      <div id="manual-prices" hidden>
       <label for="prices">USD prices, oldest first. Paste one per line or separate with commas.</label>
       <textarea id="prices" rows="4" placeholder="Use your own prices or load a sample"></textarea>
       <button id="sample" type="button">Load sample prices</button>
+      </div>
       <p id="market" aria-live="polite"></p>
     </section>
     <section>
