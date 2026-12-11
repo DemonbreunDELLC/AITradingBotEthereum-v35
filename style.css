@@ -1,0 +1,9 @@
+:root { color-scheme: dark; font: 1rem/1.55 system-ui, sans-serif; background: #101820; color: #f1f5f8; }
+main { max-width: 46rem; margin: 3rem auto; padding: 0 1rem; }
+section { border-top: 1px solid #405364; padding: 0.5rem 0 1rem; }
+textarea { display: block; box-sizing: border-box; width: 100%; margin: 0.5rem 0; }
+button, input, select, textarea { font: inherit; border: 1px solid #8094a5; border-radius: 0.35rem; padding: 0.4rem 0.65rem; }
+button { cursor: pointer; }
+form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+input { width: 9rem; }
+#balance { color: #91e5d8; font-weight: 700; }

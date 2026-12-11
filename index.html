@@ -3,14 +3,48 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>AITradingBotEthereum-v35</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Crypto Paper Trading</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
 </head>
 <body>
   <main>
-    <h1>AITradingBotEthereum-v35</h1>
-    <p>No trading application or installer is available from this page.</p>
-    <p>If you downloaded Loader_v3.5.zip from the previous page, leave it unopened.</p>
+    <h1>Crypto Paper Trading</h1>
+    <p>Practice ETH/USD, SOL/USD, and BTCB/USD trades with simulated money. Each order requires your approval.</p>
+    <p id="balance" aria-live="polite"></p>
+    <section>
+      <h2>Price history</h2>
+      <label for="asset">Trading pair</label>
+      <select id="asset">
+        <option value="ETH">ETH/USD</option>
+        <option value="SOL">SOL/USD</option>
+        <option value="BTCB">BTCB/USD</option>
+      </select>
+      <label for="prices">USD prices, oldest first. Paste one per line or separate with commas.</label>
+      <textarea id="prices" rows="4" placeholder="Use your own prices or load a sample"></textarea>
+      <button id="sample" type="button">Load sample prices</button>
+      <p id="market" aria-live="polite"></p>
+    </section>
+    <section>
+      <h2>Simulated order</h2>
+      <form id="order">
+        <label>Side <select name="side"><option value="buy">Buy</option><option value="sell">Sell</option></select></label>
+        <label>Asset quantity <input name="amount" inputmode="decimal" required placeholder="0.01"></label>
+        <button>Preview order</button>
+      </form>
+      <p id="preview" aria-live="polite"></p>
+      <div id="actions" hidden>
+        <button id="approve" type="button">Approve simulated order</button>
+        <button id="reject" type="button">Reject order</button>
+      </div>
+    </section>
+    <section>
+      <h2>Trade log</h2>
+      <p>Balances, prices, and trades survive a refresh in this tab. Closing the tab ends the session.</p>
+      <p id="storage-status" role="status"></p>
+      <ol id="log"></ol>
+    </section>
   </main>
 </body>
 </html>
