@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parsePrices, quote, fill, signal, createAccount} from './engine.mjs';
+import {parsePrices, quote, fill, signal, createAccount, customAccount} from './engine.mjs';
 
 test('import accepts decimal prices and rejects invalid values', () => {
   assert.deepEqual(parsePrices('1900.01, 2000\n2010'), [190001, 200000, 201000]);
@@ -44,4 +44,11 @@ test('SOL and BTCB have separate holdings and share simulated USD', () => {
   assert.deepEqual(withBoth, {cash: 61905, holdings: {ETH: 0, SOL: 2000000, BTCB: 1000}});
   const sold = fill(withBoth, quote(withBoth, 'BTCB', 'sell', '0.001', 8000000));
   assert.deepEqual(sold, {cash: 69885, holdings: {ETH: 0, SOL: 2000000, BTCB: 0}});
+});
+
+test('custom starting portfolio preserves token quantities and rejects invalid values', () => {
+  const values = {USD: '25', ETH: '0', SOL: '0.39', BTCB: '0.000395'};
+  assert.deepEqual(customAccount(values), {cash: 2500, holdings: {ETH: 0, SOL: 390000, BTCB: 395}});
+  assert.throws(() => customAccount({...values, BTCB: '0.0000001'}), /BTCB/);
+  assert.throws(() => customAccount({...values, USD: '-1'}), /USD/);
 });

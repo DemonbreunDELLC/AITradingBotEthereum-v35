@@ -13,6 +13,19 @@
     <h1>Crypto Paper Trading</h1>
     <p>Practice ETH/USD, SOL/USD, and BTCB/USD trades with simulated money. Each order requires your approval.</p>
     <p id="balance" aria-live="polite"></p>
+    <section id="setup">
+      <h2>Starting portfolio</h2>
+      <p>Set your paper balances before your first fill.</p>
+      <form id="portfolio">
+        <label>USD <input name="USD" inputmode="decimal" value="1000" required></label>
+        <label>ETH <input name="ETH" inputmode="decimal" value="0" required></label>
+        <label>SOL <input name="SOL" inputmode="decimal" value="0" required></label>
+        <label>BTCB <input name="BTCB" inputmode="decimal" value="0" required></label>
+        <button id="preset" type="button">Use $25 and 0.39 SOL</button>
+        <button>Save starting balances</button>
+      </form>
+      <p id="setup-status" role="status"></p>
+    </section>
     <section>
       <h2>Price history</h2>
       <label for="asset">Trading pair</label>

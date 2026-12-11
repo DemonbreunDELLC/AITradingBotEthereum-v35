@@ -1,6 +1,6 @@
 # AITradingBotEthereum-v35
 
-A browser-based paper-trading simulator for ETH/USD, SOL/USD, and BTCB/USD. Every session starts with $1,000 in simulated cash. Each pair has its own price history and holdings. The pairs share one simulated USD balance. The app uses price history you enter and requires your approval for every simulated fill.
+A browser-based paper-trading simulator for ETH/USD, SOL/USD, and BTCB/USD. Each session defaults to $1,000 in simulated cash. Before your first fill, you can customize your starting balances or use the $25 and 0.39 SOL preset. Enter BTCB as a token quantity. Each pair has its own price history and holdings. The pairs share one simulated USD balance. The app uses price history you enter and requires your approval for every simulated fill.
 
 ## Run locally
 

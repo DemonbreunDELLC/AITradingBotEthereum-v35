@@ -1,9 +1,10 @@
-import {ASSETS, ASSET_UNITS, createAccount, parsePrices, signal, quote, fill} from './engine.mjs';
+import {ASSETS, ASSET_UNITS, createAccount, customAccount, parsePrices, signal, quote, fill} from './engine.mjs';
 
 const get = (id) => document.getElementById(id);
 const usd = (cents) => new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD'}).format(cents / 100);
 const pricesInput = get('prices');
 const form = get('order');
+const portfolio = get('portfolio');
 const assetInput = get('asset');
 const storageKey = 'crypto-paper-trading-v1';
 let saved;
@@ -38,6 +39,7 @@ function saveSession() {
 }
 
 function showBalance() {
+  get('setup').hidden = trades.some((trade) => trade.status === 'Filled');
   const holdings = ASSETS.map((asset) => `${state.holdings[asset] / ASSET_UNITS} ${asset}`);
   get('balance').textContent = [`${usd(state.cash)} cash`, ...holdings].join(' · ');
 }
@@ -77,6 +79,25 @@ function log(status, order) {
   showTrade(trade);
   saveSession();
 }
+
+get('preset').addEventListener('click', () => {
+  portfolio.elements.USD.value = '25';
+  portfolio.elements.SOL.value = '0.39';
+  get('setup-status').textContent = 'Enter your BTCB token quantity, then save your starting balances.';
+});
+portfolio.addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (get('setup').hidden) return;
+  try {
+    state = customAccount(Object.fromEntries(new FormData(portfolio)));
+    clearPreview(pending ? 'Balances changed. Preview the order again.' : '');
+    showBalance();
+    saveSession();
+    get('setup-status').textContent = 'Starting balances updated.';
+  } catch (error) {
+    get('setup-status').textContent = error.message;
+  }
+});
 
 pricesInput.addEventListener('input', () => updatePrices());
 assetInput.addEventListener('change', () => {
@@ -120,6 +141,8 @@ get('reject').addEventListener('click', () => {
 
 if (ASSETS.includes(saved?.pair)) assetInput.value = saved.pair;
 pricesInput.value = priceHistory.get(assetInput.value) ?? '';
+portfolio.elements.USD.value = state.cash / 100;
+for (const asset of ASSETS) portfolio.elements[asset].value = state.holdings[asset] / ASSET_UNITS;
 trades.forEach(showTrade);
 showBalance();
 updatePrices();

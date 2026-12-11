@@ -7,6 +7,22 @@ export function createAccount() {
   return {cash: STARTING_CASH, holdings: {ETH: 0, SOL: 0, BTCB: 0}};
 }
 
+export function customAccount(values) {
+  const cash = values.USD.trim();
+  if (!/^\d{1,6}(\.\d{1,2})?$/.test(cash)) {
+    throw new Error('Enter a nonnegative USD amount with up to two decimal places.');
+  }
+  const holdings = {};
+  for (const asset of ASSETS) {
+    const amount = values[asset].trim();
+    if (!/^\d{1,6}(\.\d{1,6})?$/.test(amount)) {
+      throw new Error(`Enter a nonnegative ${asset} quantity with up to six decimal places.`);
+    }
+    holdings[asset] = Math.round(Number(amount) * ASSET_UNITS);
+  }
+  return {cash: Math.round(Number(cash) * 100), holdings};
+}
+
 export function parsePrices(input) {
   const rows = input.trim().split(/[\n,]+/).map((value) => value.trim());
   if (rows.length > 1000 || rows.some((value) => !/^\d{1,6}(\.\d{1,2})?$/.test(value) || Number(value) <= 0)) {
