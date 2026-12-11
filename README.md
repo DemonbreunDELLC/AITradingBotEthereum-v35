@@ -1,14 +1,25 @@
 # AITradingBotEthereum-v35
 
-This repository contains a static status page. It does not include a trading engine, market-data integration, wallet connection, order approval, or an installer.
+A browser-based paper-trading simulator for ETH/USD, SOL/USD, and BTCB/USD. Each session defaults to $1,000 in simulated cash. Before your first fill, you can customize your starting balances or use the $25 and 0.39 SOL preset. Enter BTCB as a token quantity. Each pair has its own price history and holdings. The pairs share one simulated USD balance. The app uses price history you enter and requires your approval for every simulated fill.
+
+## Run locally
+
+1. Run `python -m http.server 8000 --bind 127.0.0.1` from this directory.
+2. Open `http://127.0.0.1:8000`.
+3. Select a trading pair, then paste prices oldest first or load its fictional sample. For BTCB, enter BTCB/USD prices.
+4. Preview a buy or sell and review the quantity, price, and fee. Approve or reject it and check the trade log.
+
+The simulator fills at the latest price in the entered history and applies a 0.25% fee rounded up to the next cent. It models whole cents and millionths of each asset. The trend label compares the most recent 3 and 8 prices, using 0.5% as the threshold for a strong signal. The label describes the entered history. It supplies no probability or forecast.
+
+The app runs locally without accounts, wallets, live quotes, or real orders. The browser keeps balances, price histories, and the trade log across refreshes in the same tab. A new tab starts a separate session. Pending orders must be previewed again after refreshing.
+
+## Tests
+
+Run `node --test engine.test.mjs` with Node.js 18 or newer.
 
 ## Previous downloads
 
-The previous page directed visitors to an unverified ZIP archive hosted in another GitHub repository. If you downloaded `Loader_v3.5.zip` from that page, leave it unopened.
-
-## Preview
-
-Open `index.html` in a browser to view the status page. It requires no installation, credentials, scripts, or network requests.
+An earlier page linked to an unverified ZIP archive hosted in another GitHub repository. If you downloaded `Loader_v3.5.zip` from that page, leave it unopened.
 
 ## License
 
