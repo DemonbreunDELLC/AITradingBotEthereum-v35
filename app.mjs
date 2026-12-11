@@ -1,15 +1,23 @@
-import {STARTING_CASH, ETH_UNITS, parsePrices, signal, quote, fill} from './engine.mjs';
+import {ASSETS, ASSET_UNITS, createAccount, parsePrices, signal, quote, fill} from './engine.mjs';
 
 const get = (id) => document.getElementById(id);
 const usd = (cents) => new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD'}).format(cents / 100);
 const pricesInput = get('prices');
 const form = get('order');
-let state = {cash: STARTING_CASH, units: 0};
+const assetInput = get('asset');
+const priceHistory = new Map();
+const samplePrices = {
+  ETH: '1900, 1910, 1905, 1920, 1930, 1945, 1950, 1965',
+  SOL: '130, 132, 131, 133, 134, 136, 137, 139',
+  BTCB: '80000, 80500, 80300, 80900, 81200, 81800, 82000, 82700',
+};
+let state = createAccount();
 let pending;
 let prices = [];
 
 function showBalance() {
-  get('balance').textContent = `${usd(state.cash)} cash · ${state.units / ETH_UNITS} ETH`;
+  const holdings = ASSETS.map((asset) => `${state.holdings[asset] / ASSET_UNITS} ${asset}`);
+  get('balance').textContent = [`${usd(state.cash)} cash`, ...holdings].join(' · ');
 }
 
 function clearPreview(message = '') {
@@ -18,19 +26,20 @@ function clearPreview(message = '') {
   get('actions').hidden = true;
 }
 
-function updatePrices() {
-  clearPreview(pending ? 'Prices changed. Preview the order again.' : '');
+function updatePrices(reason = 'Prices changed. Preview the order again.') {
+  clearPreview(pending ? reason : '');
+  priceHistory.set(assetInput.value, pricesInput.value);
   prices = [];
   try {
     prices = parsePrices(pricesInput.value);
-    get('market').textContent = `Latest entered price ${usd(prices.at(-1))} · ${signal(prices)}`;
+    get('market').textContent = `Latest entered ${assetInput.value}/USD price ${usd(prices.at(-1))} · ${signal(prices)}`;
   } catch (error) {
     get('market').textContent = pricesInput.value ? error.message : 'Enter prices to preview a trade.';
   }
 }
 
 function describe(order) {
-  return `${order.side.toUpperCase()} ${order.amount} ETH at ${usd(order.price)} · value ${usd(order.gross)} · fee ${usd(order.fee)} · ${order.side === 'buy' ? 'total cost' : 'net proceeds'} ${usd(Math.abs(order.cashChange))}`;
+  return `${order.side.toUpperCase()} ${order.amount} ${order.asset} at ${usd(order.price)} · value ${usd(order.gross)} · fee ${usd(order.fee)} · ${order.side === 'buy' ? 'total cost' : 'net proceeds'} ${usd(Math.abs(order.cashChange))}`;
 }
 
 function log(status, order) {
@@ -39,9 +48,13 @@ function log(status, order) {
   get('log').prepend(item);
 }
 
-pricesInput.addEventListener('input', updatePrices);
+pricesInput.addEventListener('input', () => updatePrices());
+assetInput.addEventListener('change', () => {
+  pricesInput.value = priceHistory.get(assetInput.value) ?? '';
+  updatePrices('Trading pair changed. Preview the order again.');
+});
 get('sample').addEventListener('click', () => {
-  pricesInput.value = '1900, 1910, 1905, 1920, 1930, 1945, 1950, 1965';
+  pricesInput.value = samplePrices[assetInput.value];
   updatePrices();
 });
 form.addEventListener('input', () => clearPreview(pending ? 'Order changed. Preview it again.' : ''));
@@ -51,7 +64,7 @@ form.addEventListener('submit', (event) => {
   try {
     if (!prices.length) throw new Error('Enter price history before previewing.');
     const data = new FormData(form);
-    pending = quote(state, data.get('side'), data.get('amount').trim(), prices.at(-1));
+    pending = quote(state, assetInput.value, data.get('side'), data.get('amount').trim(), prices.at(-1));
     get('preview').textContent = describe(pending);
     get('actions').hidden = false;
   } catch (error) {

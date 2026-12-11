@@ -1,6 +1,11 @@
 export const STARTING_CASH = 100_000; // Cents
-export const ETH_UNITS = 1_000_000;
+export const ASSET_UNITS = 1_000_000;
 export const FEE_BPS = 25;
+export const ASSETS = Object.freeze(['ETH', 'SOL', 'BTCB']);
+
+export function createAccount() {
+  return {cash: STARTING_CASH, holdings: {ETH: 0, SOL: 0, BTCB: 0}};
+}
 
 export function parsePrices(input) {
   const rows = input.trim().split(/[\n,]+/).map((value) => value.trim());
@@ -19,24 +24,31 @@ export function signal(prices) {
     'Strong downward trend · 3-price average below 8-price average.';
 }
 
-export function quote(state, side, amount, price) {
+export function quote(state, asset, side, amount, price) {
+  if (!ASSETS.includes(asset)) throw new Error('Choose ETH, SOL, or BTCB.');
   if (side !== 'buy' && side !== 'sell') throw new Error('Choose buy or sell.');
   if (!/^\d{1,2}(\.\d{1,6})?$/.test(amount) || Number(amount) <= 0) {
-    throw new Error('Enter a quantity above zero and below 100 ETH, with up to six decimal places.');
+    throw new Error(`Enter a quantity above zero and below 100 ${asset}, with up to six decimal places.`);
   }
   if (!Number.isSafeInteger(price) || price < 1 || price > 99_999_999) throw new Error('Enter a valid price.');
-  const units = Math.round(Number(amount) * ETH_UNITS);
-  const gross = Math.round(units * price / ETH_UNITS);
+  const units = Math.round(Number(amount) * ASSET_UNITS);
+  const gross = Math.round(units * price / ASSET_UNITS);
   if (!gross) throw new Error('Order must be worth at least one cent.');
   const fee = Math.ceil(gross * FEE_BPS / 10_000);
   const cashChange = side === 'buy' ? -(gross + fee) : gross - fee;
-  const ethChange = side === 'buy' ? units : -units;
+  const assetChange = side === 'buy' ? units : -units;
   if (state.cash + cashChange < 0) throw new Error('Insufficient simulated USD, including the fee.');
-  if (state.units + ethChange < 0) throw new Error('Insufficient simulated ETH.');
-  return {side, amount, price, gross, fee, cashChange, ethChange};
+  if (state.holdings[asset] + assetChange < 0) throw new Error(`Insufficient simulated ${asset}.`);
+  return {asset, side, amount, price, gross, fee, cashChange, assetChange};
 }
 
 export function fill(state, order) {
-  const checked = quote(state, order.side, order.amount, order.price);
-  return {cash: state.cash + checked.cashChange, units: state.units + checked.ethChange};
+  const checked = quote(state, order.asset, order.side, order.amount, order.price);
+  return {
+    cash: state.cash + checked.cashChange,
+    holdings: {
+      ...state.holdings,
+      [checked.asset]: state.holdings[checked.asset] + checked.assetChange,
+    },
+  };
 }
