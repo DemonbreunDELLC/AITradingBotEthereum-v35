@@ -5,15 +5,37 @@ const usd = (cents) => new Intl.NumberFormat('en-US', {style: 'currency', curren
 const pricesInput = get('prices');
 const form = get('order');
 const assetInput = get('asset');
-const priceHistory = new Map();
+const storageKey = 'crypto-paper-trading-v1';
+let saved;
+try {
+  saved = JSON.parse(sessionStorage.getItem(storageKey));
+} catch {
+  get('storage-status').textContent = 'Saved session data could not be read.';
+}
+const priceHistory = new Map(Object.entries(saved?.prices ?? {}));
+const trades = saved?.trades ?? [];
 const samplePrices = {
   ETH: '1900, 1910, 1905, 1920, 1930, 1945, 1950, 1965',
   SOL: '130, 132, 131, 133, 134, 136, 137, 139',
   BTCB: '80000, 80500, 80300, 80900, 81200, 81800, 82000, 82700',
 };
-let state = createAccount();
+let state = saved?.account ?? createAccount();
 let pending;
 let prices = [];
+
+function saveSession() {
+  try {
+    sessionStorage.setItem(storageKey, JSON.stringify({
+      account: state,
+      prices: Object.fromEntries(priceHistory),
+      pair: assetInput.value,
+      trades,
+    }));
+    get('storage-status').textContent = '';
+  } catch {
+    get('storage-status').textContent = 'Session changes could not be saved. Keep this tab open to retain them.';
+  }
+}
 
 function showBalance() {
   const holdings = ASSETS.map((asset) => `${state.holdings[asset] / ASSET_UNITS} ${asset}`);
@@ -29,6 +51,7 @@ function clearPreview(message = '') {
 function updatePrices(reason = 'Prices changed. Preview the order again.') {
   clearPreview(pending ? reason : '');
   priceHistory.set(assetInput.value, pricesInput.value);
+  saveSession();
   prices = [];
   try {
     prices = parsePrices(pricesInput.value);
@@ -42,10 +65,17 @@ function describe(order) {
   return `${order.side.toUpperCase()} ${order.amount} ${order.asset} at ${usd(order.price)} · value ${usd(order.gross)} · fee ${usd(order.fee)} · ${order.side === 'buy' ? 'total cost' : 'net proceeds'} ${usd(Math.abs(order.cashChange))}`;
 }
 
-function log(status, order) {
+function showTrade(trade) {
   const item = document.createElement('li');
-  item.textContent = `${new Date().toLocaleTimeString()} · ${status} · ${describe(order)}`;
+  item.textContent = `${new Date(trade.time).toLocaleString()} · ${trade.status} · ${describe(trade.order)}`;
   get('log').prepend(item);
+}
+
+function log(status, order) {
+  const trade = {time: Date.now(), status, order};
+  trades.push(trade);
+  showTrade(trade);
+  saveSession();
 }
 
 pricesInput.addEventListener('input', () => updatePrices());
@@ -88,5 +118,8 @@ get('reject').addEventListener('click', () => {
   clearPreview('Order rejected.');
 });
 
+if (ASSETS.includes(saved?.pair)) assetInput.value = saved.pair;
+pricesInput.value = priceHistory.get(assetInput.value) ?? '';
+trades.forEach(showTrade);
 showBalance();
 updatePrices();

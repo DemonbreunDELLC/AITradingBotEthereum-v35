@@ -11,7 +11,7 @@ A browser-based paper-trading simulator for ETH/USD, SOL/USD, and BTCB/USD. Ever
 
 The simulator fills at the latest price in the entered history and applies a 0.25% fee rounded up to the next cent. It models whole cents and millionths of each asset. The trend label compares the most recent 3 and 8 prices, using 0.5% as the threshold for a strong signal. The label describes the entered history. It supplies no probability or forecast.
 
-The app runs locally without accounts, wallets, live quotes, or real orders. Refreshing clears the session and trade log.
+The app runs locally without accounts, wallets, live quotes, or real orders. The browser keeps balances, price histories, and the trade log across refreshes in the same tab. A new tab starts a separate session. Pending orders must be previewed again after refreshing.
 
 ## Tests
 
