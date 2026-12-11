@@ -13,6 +13,10 @@ The simulator fills at the displayed quote or latest price in the entered histor
 
 Live ETH and SOL quotes use Kraken's public ticker. BTCB uses the most liquid returned DEX Screener pool on BNB Smart Chain where the base token matches the BTCB contract. The time shown is when the browser retrieved the quote. Live quotes expire in 60 seconds and refresh invalidates any preview. Quotes are indicative. The app requires no account or wallet and submits no real orders. The browser keeps balances, price histories, and the trade log across refreshes in the same tab. A new tab starts a separate session. Pending orders must be previewed again after refreshing.
 
+## Real swaps in MetaMask
+
+Use the official MetaMask Swap link in the app to start a separate wallet swap. To execute a real swap, open Swap in MetaMask, choose the exact assets and networks, enter the amount, and review the wallet's quote, minimum received, and fees before signing. A simulated order is never sent to MetaMask.
+
 ## Tests
 
 Run `node --test engine.test.mjs market.test.mjs` with Node.js 18 or newer.
