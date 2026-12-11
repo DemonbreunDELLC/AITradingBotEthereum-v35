@@ -1,4 +1,5 @@
 import {ASSETS, ASSET_UNITS, createAccount, customAccount, parsePrices, signal, quote, fill} from './engine.mjs';
+import {fetchQuote, isFresh} from './market.mjs';
 
 const get = (id) => document.getElementById(id);
 const usd = (cents) => new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD'}).format(cents / 100);
@@ -23,6 +24,9 @@ const samplePrices = {
 let state = saved?.account ?? createAccount();
 let pending;
 let prices = [];
+let liveMode = true;
+let liveQuote;
+let quoteRequest = 0;
 
 function saveSession() {
   try {
@@ -67,6 +71,41 @@ function describe(order) {
   return `${order.side.toUpperCase()} ${order.amount} ${order.asset} at ${usd(order.price)} · value ${usd(order.gross)} · fee ${usd(order.fee)} · ${order.side === 'buy' ? 'total cost' : 'net proceeds'} ${usd(Math.abs(order.cashChange))}`;
 }
 
+function showLivePrice(message = 'Get a live USD quote before previewing a trade.') {
+  get('market').textContent = message;
+  liveQuote = undefined;
+}
+
+async function loadLivePrice() {
+  const request = ++quoteRequest;
+  const asset = assetInput.value;
+  clearPreview();
+  showLivePrice(`Fetching ${asset}/USD…`);
+  try {
+    const result = await fetchQuote(asset);
+    if (request !== quoteRequest) return;
+    liveQuote = result;
+    get('market').textContent = `${asset}/USD ${usd(result.price)} · ${result.source} · retrieved ${new Date(result.receivedAt).toLocaleTimeString()}`;
+  } catch (error) {
+    if (request !== quoteRequest) return;
+    showLivePrice(error instanceof TypeError ? 'Could not reach the price provider. Try again or use manual prices.' : error.message);
+  }
+}
+
+get('live').addEventListener('click', () => {
+  liveMode = true;
+  get('manual-prices').hidden = true;
+  get('manual').setAttribute('aria-expanded', 'false');
+  void loadLivePrice();
+});
+get('manual').addEventListener('click', () => {
+  liveMode = false;
+  quoteRequest++;
+  get('manual-prices').hidden = false;
+  get('manual').setAttribute('aria-expanded', 'true');
+  updatePrices('Price source changed. Preview the order again.');
+});
+
 function showTrade(trade) {
   const item = document.createElement('li');
   item.textContent = `${new Date(trade.time).toLocaleString()} · ${trade.status} · ${describe(trade.order)}`;
@@ -102,7 +141,14 @@ portfolio.addEventListener('submit', (event) => {
 pricesInput.addEventListener('input', () => updatePrices());
 assetInput.addEventListener('change', () => {
   pricesInput.value = priceHistory.get(assetInput.value) ?? '';
-  updatePrices('Trading pair changed. Preview the order again.');
+  if (liveMode) {
+    quoteRequest++;
+    clearPreview('Trading pair changed. Preview the order again.');
+    showLivePrice();
+    saveSession();
+  } else {
+    updatePrices('Trading pair changed. Preview the order again.');
+  }
 });
 get('sample').addEventListener('click', () => {
   pricesInput.value = samplePrices[assetInput.value];
@@ -113,9 +159,11 @@ form.addEventListener('submit', (event) => {
   event.preventDefault();
   clearPreview();
   try {
-    if (!prices.length) throw new Error('Enter price history before previewing.');
+    if (liveMode && !isFresh(liveQuote)) throw new Error('Get a fresh live quote before previewing.');
+    if (!liveMode && !prices.length) throw new Error('Enter price history before previewing.');
+    const price = liveMode ? liveQuote.price : prices.at(-1);
     const data = new FormData(form);
-    pending = quote(state, assetInput.value, data.get('side'), data.get('amount').trim(), prices.at(-1));
+    pending = quote(state, assetInput.value, data.get('side'), data.get('amount').trim(), price);
     get('preview').textContent = describe(pending);
     get('actions').hidden = false;
   } catch (error) {
@@ -125,6 +173,7 @@ form.addEventListener('submit', (event) => {
 get('approve').addEventListener('click', () => {
   if (!pending) return;
   try {
+    if (liveMode && !isFresh(liveQuote)) throw new Error('The quote expired. Get a fresh quote and preview the order again.');
     state = fill(state, pending);
     log('Filled', pending);
     clearPreview('Simulated order filled.');
@@ -145,4 +194,4 @@ portfolio.elements.USD.value = state.cash / 100;
 for (const asset of ASSETS) portfolio.elements[asset].value = state.holdings[asset] / ASSET_UNITS;
 trades.forEach(showTrade);
 showBalance();
-updatePrices();
+showLivePrice();
